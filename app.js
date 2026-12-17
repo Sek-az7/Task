@@ -190,6 +190,8 @@
     const done = hs.filter(h => isDone(h, selDay)).length;
     const pct = hs.length ? done / hs.length : 0;
 
+    const overdue = hs.filter(isOverdue);
+    if (overdue.length) html += `<div class="card overdue-banner">⏰ <span><b>${overdue.length} overdue:</b> ${overdue.map(h => esc(h.emoji) + ' ' + esc(h.name) + ' (' + fmtAt(h) + ')').join(', ')}</span></div>`;
     html += `<div class="hero"><div class="ring-wrap">${ring(pct, 178, 14, 'var(--accent)')}
       <div class="center"><div class="pct">${hs.length ? Math.round(pct * 100) + '%' : '—'}</div>
       <div class="lbl">${hs.length ? (pct >= 1 ? 'All done!' : 'Done') : 'Rest day'}</div>
@@ -198,7 +200,7 @@
     if (hs.length) {
       html += '<div class="card">';
       for (const tm of TIMES) {
-        const list = hs.filter(h => (h.time || '') === tm.id);
+        const list = hs.filter(h => (h.time || '') === tm.id).sort((a, b) => (atMins(a) ?? 9999) - (atMins(b) ?? 9999));
         if (!list.length) continue;
         html += `<div class="group"><div class="group-head"><span>${tm.icon}</span>${tm.label}</div>${list.map(habitRow).join('')}</div>`;
       }
@@ -213,12 +215,16 @@
     }
     return html;
   }
+  const nowMins = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
+  const atMins = h => { if (!h.at) return null; const [a, b] = h.at.split(':').map(Number); return a * 60 + b; };
+  const fmtAt = h => h.at || '';
+  const isOverdue = h => selDay === todayKey() && h.at && !isDone(h, selDay) && nowMins() >= atMins(h);
   function habitRow(h) {
-    const on = isDone(h, selDay), s = streak(h), amt = amountText(h);
+    const on = isDone(h, selDay), s = streak(h), amt = amountText(h), late = isOverdue(h);
     return `<div class="row ${on ? 'done' : ''}">
       <div class="emoji">${esc(h.emoji)}</div>
       <div class="main" data-act="edit-habit" data-id="${h.id}"><div class="name">${esc(h.name)}${amt ? `<span class="amt"> · ${esc(amt)}</span>` : ''}</div>
-      ${s ? `<div class="meta"><span class="flame">🔥 ${s}</span></div>` : ''}</div>
+      ${s || h.at ? `<div class="meta">${h.at ? `<span class="at ${late ? 'late' : ''}">⏰ ${fmtAt(h)}${late ? ' · Overdue' : ''}</span>` : ''}${s ? `<span class="flame">🔥 ${s}</span>` : ''}</div>` : ''}</div>
       <button class="check ${on ? 'on' : ''}" data-act="toggle" data-id="${h.id}" aria-label="Mark ${esc(h.name)} done">${SVG_CHECK}</button>
     </div>`;
   }
@@ -490,6 +496,8 @@
       <div class="days-pick">${order.map(i => `<button type="button" data-d="${i}" class="${v.days.includes(i) ? 'sel' : ''}">${DOW[i]}</button>`).join('')}</div>
       <div class="f-label">Time of Day</div>
       <div class="tod">${TIMES.map(tm => `<button type="button" data-t="${tm.id}" class="${tm.id === v.time ? 'sel' : ''}">${tm.icon} ${tm.label}</button>`).join('')}</div>
+      <div class="f-label">Exact Time <span class="hint">optional, e.g. 22:00</span></div>
+      <div class="inline"><input class="f-input" id="f-at" type="time" value="${h && h.at ? h.at : ''}"><button type="button" class="f-input" id="f-at-clear" style="flex:0 0 auto;width:auto;color:var(--text2)">Clear</button></div>
       <div class="f-label">Goal Setting <span class="hint">optional</span></div>
       <div class="inline"><input class="f-input" id="f-amount" type="number" inputmode="decimal" min="0" step="any" placeholder="20" value="${h && h.amount ? h.amount : ''}" style="max-width:110px">
         <select class="f-input" id="f-unit">${(UNITS.includes(unit) ? UNITS : [unit].concat(UNITS)).map(u => `<option ${u === unit ? 'selected' : ''}>${esc(u)}</option>`).join('')}</select></div>
@@ -505,6 +513,12 @@
         b.classList.toggle('sel', v.days.includes(d));
         s.querySelector('#freq').textContent = freqText(v.days);
       }));
+      const setTod = id => { v.time = id; s.querySelectorAll('.tod button').forEach(x => x.classList.toggle('sel', x.dataset.t === id)); };
+      s.querySelector('#f-at').addEventListener('change', e => {
+        const val = e.target.value; if (!val) return;
+        const hr = +val.split(':')[0]; setTod(hr < 12 ? 'morning' : hr < 17 ? 'afternoon' : 'evening');
+      });
+      s.querySelector('#f-at-clear').addEventListener('click', () => { s.querySelector('#f-at').value = ''; });
       s.querySelectorAll('.tod button').forEach(b => b.addEventListener('click', () => {
         v.time = b.dataset.t; s.querySelectorAll('.tod button').forEach(x => x.classList.toggle('sel', x === b));
       }));
@@ -517,7 +531,7 @@
           if (!name) { toast('Give your habit a name'); s.querySelector('#f-name').focus(); return; }
           const amount = parseFloat(s.querySelector('#f-amount').value);
           const data = {
-            name, emoji: v.emoji, color: v.color, time: v.time,
+            name, emoji: v.emoji, color: v.color, time: v.time, at: s.querySelector('#f-at').value || '',
             days: v.days.length === 7 ? [] : v.days.slice().sort(),
             amount: amount > 0 ? amount : 0, unit: s.querySelector('#f-unit').value,
             note: s.querySelector('#f-note').value.trim()
@@ -693,6 +707,7 @@
   });
 
   render();
+  setInterval(() => { if (tab === 'today' && document.visibilityState === 'visible' && $('#sheet').hidden) render(); }, 60000);
 
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));

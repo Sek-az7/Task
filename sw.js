@@ -1,5 +1,5 @@
 // Offline support: serve app files from cache, refresh them in the background.
-const CACHE = 'habits-v7';
+const CACHE = 'habits-v8';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'emoji-data.js', 'manifest.webmanifest',
   'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => {
