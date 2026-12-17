@@ -421,19 +421,51 @@
   }
   $('#sheet-backdrop').addEventListener('click', closeSheet);
 
+  // Full emoji list comes from emoji-data.js: [name, icon, "emoji|name;emoji|name"]
+  const EMOJI_CATS = (window.EMOJI_GROUPS || []).map(g => ({ name: g[0], icon: g[1], items: g[2].split(';').map(x => { const i = x.indexOf('|'); return [x.slice(0, i), x.slice(i + 1)]; }) }));
+  const ALL_EMOJI = [].concat(...EMOJI_CATS.map(c => c.items));
   function iconColorHTML(emojis, v) {
     return `<div class="icolors"><button type="button" class="icon-pick" data-toggle-emoji aria-label="Choose icon">${esc(v.emoji)}</button>` +
       COLORS.slice(0, 5).map(c => `<button type="button" class="swatch ${c === v.color ? 'sel' : ''}" data-color="${c}" style="background:${c}" aria-label="Color"></button>`).join('') +
-      `</div><div class="emoji-grid">${emojis.map(e => `<button type="button" class="${e === v.emoji ? 'sel' : ''}" data-emoji="${esc(e)}">${e}</button>`).join('')}</div>`;
+      `</div><div class="emoji-box"><input class="f-input emoji-search" id="f-emoji-search" placeholder="Search emoji (dog, book…) or type one" autocomplete="off">
+        <div class="emoji-cats"><button type="button" class="sel" data-cat="-1" aria-label="Suggested">⭐</button>${EMOJI_CATS.map((c, i) => `<button type="button" data-cat="${i}" aria-label="${esc(c.name)}">${c.icon}</button>`).join('')}</div>
+        <div class="emoji-cat-name">Suggested</div>
+        <div class="emoji-grid open" data-suggest="${esc(emojis.join(' '))}"></div></div>`;
   }
   function wireIconColor(s, v) {
-    s.querySelector('[data-toggle-emoji]').addEventListener('click', () => s.querySelector('.emoji-grid').classList.toggle('open'));
+    const grid = s.querySelector('.emoji-grid'), search = s.querySelector('#f-emoji-search'), title = s.querySelector('.emoji-cat-name');
+    const suggested = grid.dataset.suggest.split(' ');
+    const show = (list, label) => {
+      title.textContent = label;
+      grid.innerHTML = list.length ? list.map(e => `<button type="button" class="${e === v.emoji ? 'sel' : ''}" data-emoji="${esc(e)}">${e}</button>`).join('') : '<div class="muted" style="grid-column:1/-1;padding:8px">No emoji found</div>';
+      grid.scrollTop = 0;
+    };
+    const pick = e => {
+      v.emoji = e; s.querySelector('[data-toggle-emoji]').textContent = e;
+      grid.querySelectorAll('[data-emoji]').forEach(x => x.classList.toggle('sel', x.dataset.emoji === e));
+    };
+    show(suggested, 'Suggested');
+    s.querySelector('.emoji-cats').addEventListener('click', e => {
+      const b = e.target.closest('[data-cat]'); if (!b) return;
+      s.querySelectorAll('[data-cat]').forEach(x => x.classList.toggle('sel', x === b));
+      search.value = '';
+      const i = +b.dataset.cat;
+      if (i < 0) show(suggested, 'Suggested'); else show(EMOJI_CATS[i].items.map(x => x[0]), EMOJI_CATS[i].name);
+    });
+    grid.addEventListener('click', e => { const b = e.target.closest('[data-emoji]'); if (b) pick(b.dataset.emoji); });
+    s.querySelector('[data-toggle-emoji]').addEventListener('click', () => search.focus());
+    search.addEventListener('input', () => {
+      const q = search.value.trim().toLowerCase();
+      if (!q) { s.querySelector('[data-cat="-1"]').click(); return; }
+      if (!/[a-z0-9]/.test(q)) { // they typed an emoji with the keyboard
+        const first = (window.Intl && Intl.Segmenter) ? [...new Intl.Segmenter().segment(search.value.trim())][0].segment : Array.from(q)[0];
+        pick(first); show([first], 'Your emoji'); return;
+      }
+      const words = q.split(/\s+/);
+      show(ALL_EMOJI.filter(x => words.every(w => x[1].includes(w))).slice(0, 200).map(x => x[0]), `Results for “${q}”`);
+    });
     s.querySelectorAll('[data-color]').forEach(b => b.addEventListener('click', () => {
       v.color = b.dataset.color; s.querySelectorAll('[data-color]').forEach(x => x.classList.toggle('sel', x === b));
-    }));
-    s.querySelectorAll('[data-emoji]').forEach(b => b.addEventListener('click', () => {
-      v.emoji = b.dataset.emoji; s.querySelectorAll('[data-emoji]').forEach(x => x.classList.toggle('sel', x === b));
-      s.querySelector('[data-toggle-emoji]').textContent = v.emoji; s.querySelector('.emoji-grid').classList.remove('open');
     }));
   }
   const freqText = days => days.length === 7 ? 'Every day' : (days.length === 5 && !days.includes(0) && !days.includes(6)) ? 'Weekdays' : (days.length === 2 && days.includes(0) && days.includes(6)) ? 'Weekends' : days.length + ' days a week';
