@@ -4,9 +4,9 @@
 
   // ---------- Storage ----------
   const KEY = 'habits-app-v1';
-  const COLORS = ['#ff3b30', '#ff9500', '#ffcc00', '#34c759', '#00c7be', '#007aff', '#5856d6', '#af52de', '#ff2d55', '#a2845e'];
-  const HABIT_EMOJI = ['💧', '🏃', '📚', '🧘', '💪', '🥗', '😴', '🦷', '✍️', '🎸', '🧹', '💊', '🚶', '🙏', '📵', '🍎', '☀️', '🧠', '💻', '🌱'];
-  const GOAL_EMOJI = ['🎯', '🏆', '💰', '📖', '🏃', '⚖️', '🚀', '🎓', '🏠', '✈️', '💻', '🎨', '🧗', '🎹', '📝', '❤️'];
+  const COLORS = ['#e2574c', '#f0a03c', '#5cc29a', '#4a90e2', '#e8708f', '#9b7be0', '#f2c94c', '#3fc1c9'];
+  const HABIT_EMOJI = ['💧', '🏃', '📚', '🧘', '💪', '🥗', '😴', '🦷', '✍️', '🎸', '🧹', '💊', '🚶', '🙏', '📵', '🍎', '☀️', '🧠', '💻', '🌱', '🏋️‍♂️', '📖', '🤲', '🍳', '⚽️', '🏐', '🏅', '🥇', '🎖️', '🏆', '🥈', '🥉', '🕋', '💸', '🚿', '🪥', '🛏️'];
+  const GOAL_EMOJI = ['🎯', '🏆', '💰', '📖', '🏃', '⚖️', '🚀', '🎓', '🏠', '✈️', '💻', '🎨', '🧗', '🎹', '📝', '❤️', '🏋️‍♂️', '📚', '😴', '🤲', '🍳', '⚽️', '🏐', '🏅', '🥇', '🎖️', '🥈', '🥉', '🕋', '💸', '🚿', '🪥', '💊', '🛏️'];
   const DOW = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
   const DOW_LONG = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -109,14 +109,25 @@
   let tab = 'today';
   let selDay = todayKey();
   let progressFilter = '';
-  document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => {
-    tab = b.dataset.tab;
-    document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x === b));
+  let range = 'week';
+  const TIMES = [
+    { id: 'morning', label: 'Morning', icon: '☀️' },
+    { id: 'afternoon', label: 'Afternoon', icon: '⛅' },
+    { id: 'evening', label: 'Evening', icon: '🌙' },
+    { id: '', label: 'Anytime', icon: '✨' }
+  ];
+  const UNITS = ['times', 'minutes', 'hours', 'pages', 'glasses', 'liters', 'steps', 'km', 'reps'];
+
+  function setTab(t) {
+    tab = t;
+    document.querySelectorAll('.tab[data-tab]').forEach(x => x.classList.toggle('active', x.dataset.tab === t));
     render(); window.scrollTo(0, 0);
-  }));
+  }
+  document.querySelectorAll('.tab[data-tab]').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
+  document.querySelector('[data-tab-add]').addEventListener('click', () => { if (tab === 'goals') goalSheet(); else habitSheet(); });
+  document.querySelector('[data-tab-settings]').addEventListener('click', () => settingsSheet());
 
   function render() {
-    // Day may have changed while the app was open in the background
     const view = $('#view');
     if (tab === 'today') view.innerHTML = renderToday();
     else if (tab === 'goals') view.innerHTML = renderGoals();
@@ -124,15 +135,17 @@
   }
 
   const SVG_PLUS = '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>';
-  const SVG_GEAR = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
   const SVG_CHECK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   const SVG_MORE = '<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
+  const SVG_CAL = '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>';
 
   function ring(pct, size, stroke, color) {
     const r = (size - stroke) / 2, c = 2 * Math.PI * r;
     return `<svg viewBox="0 0 ${size} ${size}"><circle class="ring-track" cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke-width="${stroke}"/>` +
       `<circle class="ring-fill" cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${color}" stroke-width="${stroke}" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - pct)}"/></svg>`;
   }
+  const amountText = h => h.amount ? `${fmtNum(h.amount)} ${({ minutes: 'min', hours: 'h' })[h.unit] || h.unit || ''}`.trim() : '';
+  const overallStreak = () => Math.max(0, ...activeHabits().map(streak));
 
   // ---------- Today ----------
   function isStandalone() { return window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches; }
@@ -140,65 +153,81 @@
     const t = today();
     const sel = parseKey(selDay);
     const isToday = selDay === todayKey();
-    const title = isToday ? 'Today' : (daysBetween(sel, t) === 1 ? 'Yesterday' : DOW_LONG[sel.getDay()] + ' ' + sel.getDate());
-    const subtitle = DOW_LONG[sel.getDay()] + ', ' + MONTHS[sel.getMonth()] + ' ' + sel.getDate();
+    const label = isToday ? 'Today' : (daysBetween(sel, t) === 1 ? 'Yesterday' : DOW_LONG[sel.getDay()]);
+    const dateLine = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][sel.getDay()] + ', ' + MONTHS[sel.getMonth()] + ' ' + sel.getDate();
+    const s = overallStreak();
+
+    let html = `<div class="header"><h1>My Habits · ${label}</h1>
+      <div class="header-actions"><button class="icon-btn" data-act="goto-progress" aria-label="Analytics">${SVG_CAL}</button></div></div>
+      <div class="subrow"><span>${dateLine}</span>${s ? `<span class="pill">🔥 ${s} Day${s === 1 ? '' : 's'}</span>` : ''}</div>`;
+
+    if (!isStandalone() && !state.prefs.hideInstallTip && /iphone|ipad|ipod/i.test(navigator.userAgent)) {
+      html += `<div class="card install-tip"><div style="font-size:24px">📲</div><div><b>Add to Home Screen</b>
+        Tap Share in Safari, then “Add to Home Screen” to use this like an app.</div>
+        <button class="x" data-act="hide-tip" aria-label="Dismiss">×</button></div>`;
+    }
 
     // week strip: last 7 days ending today
-    let week = '<div class="week">';
+    html += '<div class="week">';
     for (let i = 6; i >= 0; i--) {
       const d = addDays(t, -i), k = keyOf(d), r = dayRatio(d);
-      const ringSvg = r ? `<span class="ring">${ring(r, 34, 2.5, r >= 1 ? 'var(--green)' : 'var(--accent)')}</span>` : '';
-      week += `<button class="day ${k === selDay ? 'selected' : ''} ${k === todayKey() ? 'today' : ''}" data-act="day" data-k="${k}">` +
-        `${DOW[d.getDay()]}<span class="num">${k === selDay ? '' : ringSvg}${d.getDate()}</span></button>`;
+      const cls = r === 1 ? 'full' : (r ? 'partial' : '');
+      const inner = r === 1 ? `<svg class="ck" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`
+        : (r ? `<span class="ring">${ring(r, 38, 3, 'var(--accent)')}</span>${d.getDate()}` : d.getDate());
+      html += `<button class="day ${cls} ${k === selDay ? 'selected' : ''} ${k === todayKey() ? 'today' : ''}" data-act="day" data-k="${k}">` +
+        `${DOW_LONG[d.getDay()]}<span class="num">${inner}</span></button>`;
     }
-    week += '</div>';
+    html += '</div>';
+
+    if (!state.habits.length) {
+      return html + `<div class="card empty" style="margin-top:16px"><div class="big-emoji">🌱</div><h3>Start your first habit</h3>
+        <p>Small things you want to do every day, like drinking water or reading 20 pages.</p>
+        <button class="btn" data-act="add-habit">Create habit</button></div>`;
+    }
 
     const hs = activeHabits().filter(h => scheduledOn(h, sel) && (createdBy(h, sel) || isDone(h, selDay)));
     const others = activeHabits().filter(h => !hs.includes(h) && createdBy(h, sel));
     const done = hs.filter(h => isDone(h, selDay)).length;
     const pct = hs.length ? done / hs.length : 0;
 
-    let html = `<div class="header"><div><div class="sub">${esc(subtitle)}</div><h1>${title}</h1></div>
-      <div class="header-actions"><button class="icon-btn" data-act="settings" aria-label="Settings">${SVG_GEAR}</button>
-      <button class="icon-btn" data-act="add-habit" aria-label="Add habit">${SVG_PLUS}</button></div></div>`;
+    html += `<div class="hero"><div class="ring-wrap">${ring(pct, 178, 14, 'var(--accent)')}
+      <div class="center"><div class="pct">${hs.length ? Math.round(pct * 100) + '%' : '—'}</div>
+      <div class="lbl">${hs.length ? (pct >= 1 ? 'All done!' : 'Done') : 'Rest day'}</div>
+      <div class="sm">${hs.length ? `${done} of ${hs.length} habits completed` : 'Nothing scheduled'}</div></div></div></div>`;
 
-    if (!isStandalone() && !state.prefs.hideInstallTip && /iphone|ipad|ipod/i.test(navigator.userAgent)) {
-      html += `<div class="card install-tip"><div style="font-size:26px">📲</div><div><b>Add to Home Screen</b>
-        Tap the Share button in Safari, then “Add to Home Screen” to use this like an app.</div>
-        <button class="x" data-act="hide-tip" aria-label="Dismiss">×</button></div>`;
+    if (hs.length) {
+      html += '<div class="card">';
+      for (const tm of TIMES) {
+        const list = hs.filter(h => (h.time || '') === tm.id);
+        if (!list.length) continue;
+        html += `<div class="group"><div class="group-head"><span>${tm.icon}</span>${tm.label}</div>${list.map(habitRow).join('')}</div>`;
+      }
+      html += '</div>';
     }
+    if (others.length) html += `<div class="section-title">Not scheduled ${isToday ? 'today' : 'this day'}</div><div class="card"><div class="group">${others.map(habitRow).join('')}</div></div>`;
 
-    html += week;
-
-    if (!state.habits.length) {
-      return html + `<div class="card empty"><div class="big-emoji">🌱</div><h3>Start your first habit</h3>
-        <p>Small things you want to do every day, like drinking water or reading 10 pages.</p>
-        <button class="btn" data-act="add-habit">Add a habit</button></div>`;
+    const notes = hs.filter(h => h.note);
+    if (notes.length) {
+      const n = notes[(t.getDate()) % notes.length];
+      html += `<div class="card note-banner"><span>💬</span><span>“${esc(n.note)}”</span></div>`;
     }
-
-    html += `<div class="card summary"><div class="ring-wrap">${ring(pct, 64, 7, pct >= 1 ? 'var(--green)' : 'var(--accent)')}<div class="pct">${Math.round(pct * 100)}%</div></div>
-      <div><div class="big">${hs.length ? (pct >= 1 ? 'All done! 🎉' : `${done} of ${hs.length} done`) : 'Rest day'}</div>
-      <div class="small">${hs.length ? (pct >= 1 ? 'Great work, keep the streak alive.' : `${hs.length - done} left ${isToday ? 'today' : 'that day'}`) : 'Nothing scheduled.'}</div></div></div>`;
-
-    if (hs.length) html += `<div class="section-title">Habits</div><div class="card">${hs.map(h => habitRow(h)).join('')}</div>`;
-    if (others.length) html += `<div class="section-title">Not scheduled ${isToday ? 'today' : 'this day'}</div><div class="card">${others.map(h => habitRow(h)).join('')}</div>`;
     return html;
   }
   function habitRow(h) {
-    const on = isDone(h, selDay), s = streak(h);
-    const sched = h.days && h.days.length && h.days.length < 7 ? h.days.slice().sort().map(i => DOW_LONG[i]).join(' ') : 'Every day';
+    const on = isDone(h, selDay), s = streak(h), amt = amountText(h);
     return `<div class="row ${on ? 'done' : ''}">
-      <div class="emoji" style="background:${h.color}22">${esc(h.emoji)}</div>
-      <div class="main" data-act="edit-habit" data-id="${h.id}"><div class="name">${esc(h.name)}</div>
-      <div class="meta">${s ? `<span class="flame">🔥 ${s}</span>` : ''}<span>${sched}</span></div></div>
-      <button class="check ${on ? 'on' : ''}" style="${on ? `background:${h.color}` : ''}" data-act="toggle" data-id="${h.id}" aria-label="Mark ${esc(h.name)} done">${SVG_CHECK}</button>
+      <div class="emoji">${esc(h.emoji)}</div>
+      <div class="main" data-act="edit-habit" data-id="${h.id}"><div class="name">${esc(h.name)}${amt ? `<span class="amt"> · ${esc(amt)}</span>` : ''}</div>
+      ${s ? `<div class="meta"><span class="flame">🔥 ${s}</span></div>` : ''}</div>
+      <button class="check ${on ? 'on' : ''}" data-act="toggle" data-id="${h.id}" aria-label="Mark ${esc(h.name)} done">${SVG_CHECK}</button>
     </div>`;
   }
 
   // ---------- Goals ----------
   function renderGoals() {
-    let html = `<div class="header"><div><div class="sub">${state.goals.filter(g => g.progress < g.target).length} active</div><h1>Goals</h1></div>
-      <button class="icon-btn" data-act="add-goal" aria-label="Add goal">${SVG_PLUS}</button></div>`;
+    let html = `<div class="header"><h1>My Goals</h1>
+      <button class="icon-btn" data-act="add-goal" aria-label="Add goal">${SVG_PLUS}</button></div>
+      <div class="subrow"><span>${state.goals.filter(g => g.progress < g.target).length} active · ${state.goals.filter(g => g.progress >= g.target).length} completed</span></div>`;
     if (!state.goals.length) {
       return html + `<div class="card empty"><div class="big-emoji">🎯</div><h3>Set a goal</h3>
         <p>Something with a target, like “Read 20 books”, “Save $1,000” or “Run 100 km”.</p>
@@ -244,85 +273,132 @@
     if (before < g.target && g.progress >= g.target) toast('🏆 Goal complete: ' + g.name);
   }
 
-  // ---------- Progress ----------
+
+  // ---------- Analytics ----------
+  function lineChart(points) {
+    // points: [{label, v (0..1 or null), show}]
+    const W = 320, H = 120, padX = 14, top = 20, bottom = 22;
+    const n = points.length;
+    const x = i => padX + (n === 1 ? (W - 2 * padX) / 2 : i * (W - 2 * padX) / (n - 1));
+    const y = v => top + (1 - v) * (H - top - bottom);
+    const pts = points.map((p, i) => ({ x: x(i), y: y(p.v || 0), p }));
+    let d = '';
+    pts.forEach((q, i) => {
+      if (!i) { d = `M${q.x},${q.y}`; return; }
+      const a = pts[i - 1], cx = (a.x + q.x) / 2;
+      d += ` C${cx},${a.y} ${cx},${q.y} ${q.x},${q.y}`;
+    });
+    const area = d + ` L${pts[n - 1].x},${H - bottom} L${pts[0].x},${H - bottom} Z`;
+    let grid = '';
+    for (const g of [0, .5, 1]) grid += `<line x1="${padX}" x2="${W - padX}" y1="${y(g)}" y2="${y(g)}" stroke="var(--sep)" stroke-dasharray="3 4"/>`;
+    const dots = n <= 12 ? pts.map(q => `<circle cx="${q.x}" cy="${q.y}" r="3.5" fill="var(--accent)" stroke="var(--card)" stroke-width="2"/>`).join('') : '';
+    const lbls = pts.map((q, i) => q.p.show ? `<text class="ptlbl" x="${q.x}" y="${q.y - 9}" text-anchor="middle">${q.p.v === null ? '' : Math.round(q.p.v * 100) + '%'}</text>` : '').join('');
+    const axis = pts.map(q => q.p.label ? `<text class="axis" x="${q.x}" y="${H - 4}" text-anchor="middle">${q.p.label}</text>` : '').join('');
+    return `<div class="chart"><svg viewBox="0 0 ${W} ${H}"><defs><linearGradient id="lg" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0" stop-color="var(--accent)" stop-opacity=".35"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>
+      ${grid}<path d="${area}" fill="url(#lg)"/><path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2.5"/>${dots}${lbls}${axis}</svg></div>`;
+  }
+  function avgRatio(from, days, hid) {
+    let sum = 0, n = 0;
+    for (let i = 0; i < days; i++) { const d = addDays(from, i); if (d > today()) break; const r = dayRatio(d, hid); if (r !== null) { sum += r; n++; } }
+    return n ? sum / n : null;
+  }
   function renderProgress() {
-    let html = `<div class="header"><div><div class="sub">Your stats</div><h1>Progress</h1></div></div>`;
+    const RANGES = { week: 7, month: 30, year: 365 };
+    const days = RANGES[range];
+    let html = `<div class="header" style="margin-bottom:14px"><h1>Analytics &amp; Trends</h1></div>
+      <div class="seg">${['week', 'month', 'year'].map(r => `<button class="${r === range ? 'sel' : ''}" data-act="range" data-r="${r}">${r === 'week' ? 'Weekly' : r === 'month' ? 'Monthly' : 'Yearly'}</button>`).join('')}</div>`;
     const hs = activeHabits();
     if (!hs.length) {
-      return html + `<div class="card empty"><div class="big-emoji">📈</div><h3>Nothing to show yet</h3><p>Add a habit and check it off. Your streaks and charts appear here.</p></div>`;
+      return html + `<div class="card empty"><div class="big-emoji">📈</div><h3>Nothing to show yet</h3><p>Create a habit and check it off. Your streaks and charts appear here.</p></div>`;
     }
     const filterH = hs.find(h => h.id === progressFilter);
     if (!filterH) progressFilter = '';
     const pool = filterH ? [filterH] : hs;
-    const curStreak = Math.max(0, ...pool.map(streak));
-    const best = Math.max(0, ...pool.map(bestStreak));
-    // 7 and 30 day rates
-    const rate = days => {
-      let sum = 0, n = 0;
-      for (let i = 0; i < days; i++) { const r = dayRatio(addDays(today(), -i), progressFilter); if (r !== null) { sum += r; n++; } }
-      return n ? Math.round(sum / n * 100) : 0;
-    };
-    let total = 0;
-    for (const k in state.log) total += state.log[k].filter(id => pool.some(h => h.id === id)).length;
-    const color = filterH ? filterH.color : 'var(--accent)';
+    const t = today(), start = addDays(t, -(days - 1));
 
     html += `<div class="chips"><button class="chip ${!filterH ? 'active' : ''}" data-act="filter" data-id="">All habits</button>` +
-      hs.map(h => `<button class="chip ${filterH === h ? 'active' : ''}" data-act="filter" data-id="${h.id}" ${filterH === h ? `style="background:${h.color}"` : ''}>${esc(h.emoji)} ${esc(h.name)}</button>`).join('') + '</div>';
+      hs.map(h => `<button class="chip ${filterH === h ? 'active' : ''}" data-act="filter" data-id="${h.id}">${esc(h.emoji)} ${esc(h.name)}</button>`).join('') + '</div>';
 
-    html += `<div class="stats">
-      <div class="stat"><div class="label">🔥 Current streak</div><div class="value">${curStreak}<small>days</small></div></div>
-      <div class="stat"><div class="label">🏅 Best streak</div><div class="value">${best}<small>days</small></div></div>
-      <div class="stat"><div class="label">This week</div><div class="value">${rate(7)}<small>%</small></div></div>
-      <div class="stat"><div class="label">Total check-ins</div><div class="value">${total}</div></div></div>`;
-
-    // Last 7 days bar chart
-    html += `<div class="section-title">Last 7 days</div><div class="card pad"><div class="bars">`;
-    for (let i = 6; i >= 0; i--) {
-      const d = addDays(today(), -i), r = dayRatio(d, progressFilter);
-      const p = r === null ? 0 : Math.round(r * 100);
-      html += `<div class="col ${i === 0 ? 'today' : ''}"><div class="val">${r === null ? '–' : p + '%'}</div>
-        <div class="barcol"><div class="fill" style="height:${Math.max(p, 2)}%;background:${r === null ? 'var(--card2)' : (p >= 100 ? 'var(--green)' : color)}"></div></div>
-        <div class="lbl">${DOW[d.getDay()]}</div></div>`;
+    // Chart points
+    let points = [], title;
+    if (range === 'week') {
+      title = 'Daily Completion Rate';
+      for (let i = 6; i >= 0; i--) { const d = addDays(t, -i); points.push({ label: DOW_LONG[d.getDay()], v: dayRatio(d, progressFilter), show: true }); }
+    } else if (range === 'month') {
+      title = 'Daily Completion Rate';
+      for (let i = 29; i >= 0; i--) { const d = addDays(t, -i); points.push({ label: i % 6 === 5 || i === 0 ? `${MONTHS[d.getMonth()]} ${d.getDate()}` : '', v: dayRatio(d, progressFilter), show: false }); }
+    } else {
+      title = 'Monthly Completion Rate';
+      for (let i = 11; i >= 0; i--) {
+        const m = new Date(t.getFullYear(), t.getMonth() - i, 1);
+        const len = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
+        points.push({ label: MONTHS[m.getMonth()][0], v: avgRatio(m, len, progressFilter), show: i % 3 === 0 });
+      }
     }
-    html += `</div></div>`;
+    html += `<div class="card pad"><div class="card-title">${title}</div>${lineChart(points)}</div>`;
+
+    // Stats
+    const rate = avgRatio(start, days, progressFilter);
+    let total = 0;
+    for (let i = 0; i < days; i++) { const l = state.log[keyOf(addDays(t, -i))] || []; total += l.filter(id => pool.some(h => h.id === id)).length; }
+    const active = pool.filter(h => streak(h) > 0).length;
+    const best = Math.max(0, ...pool.map(bestStreak));
+    html += `<div class="stats" style="margin-top:10px">
+      <div class="stat"><div class="label">Completion rate</div><div class="value">${rate === null ? '—' : Math.round(rate * 100) + '%'}</div></div>
+      <div class="stat"><div class="label">Active streaks</div><div class="value">${active}<small>habit${active === 1 ? '' : 's'}</small></div></div>
+      <div class="stat"><div class="label">Best streak</div><div class="value">${best}<small>days</small></div></div>
+      <div class="stat"><div class="label">Check-ins</div><div class="value">${total}<small>this ${range}</small></div></div></div>`;
+
+    // Consistency grid (last 7 days)
+    html += `<div class="section-title">Consistency grid · last 7 days</div><div class="card pad"><div class="cgrid"><div></div>`;
+    for (let i = 6; i >= 0; i--) html += `<div class="hd">${DOW[addDays(t, -i).getDay()]}</div>`;
+    html += '<div></div>';
+    for (const h of pool) {
+      html += `<div class="nm">${esc(h.emoji)} ${esc(h.name)}</div>`;
+      for (let i = 6; i >= 0; i--) {
+        const d = addDays(t, -i), k = keyOf(d);
+        const sched = scheduledOn(h, d) && (createdBy(h, d) || isDone(h, k));
+        html += `<div class="sq ${isDone(h, k) ? 'on' : sched ? 'off' : 'na'}"></div>`;
+      }
+      const r = rateOver(h, days);
+      html += `<div class="pc">${r === null ? '—' : Math.round(r * 100) + '%'}</div>`;
+    }
+    html += '</div></div>';
 
     // Heatmap: ~20 weeks
     const weeks = 20;
-    const end = today();
-    const start = addDays(end, -(end.getDay()) - (weeks - 1) * 7);
+    const hstart = addDays(t, -(t.getDay()) - (weeks - 1) * 7);
     let cells = '', months = '', lastMonth = -1;
     for (let w = 0; w < weeks; w++) {
-      const wd = addDays(start, w * 7);
-      const m = wd.getMonth();
+      const wd = addDays(hstart, w * 7), m = wd.getMonth();
       months += `<span>${m !== lastMonth && wd.getDate() <= 7 ? MONTHS[m] : ''}</span>`;
       if (wd.getDate() <= 7) lastMonth = m;
       for (let i = 0; i < 7; i++) {
         const d = addDays(wd, i);
-        if (d > end) { cells += '<div class="c out"></div>'; continue; }
+        if (d > t) { cells += '<div class="c out"></div>'; continue; }
         const r = dayRatio(d, progressFilter);
-        const bg = r ? `background:color-mix(in srgb, ${color} ${Math.round(25 + r * 75)}%, var(--heat0))` : '';
-        cells += `<div class="c ${keyOf(d) === todayKey() ? 'today' : ''}" style="${bg}" title="${keyOf(d)}"></div>`;
+        const bg = r ? `background:color-mix(in srgb, var(--accent) ${Math.round(25 + r * 75)}%, var(--heat0))` : '';
+        cells += `<div class="c ${keyOf(d) === todayKey() ? 'today' : ''}" style="${bg}"></div>`;
       }
     }
     html += `<div class="section-title">History</div><div class="card pad"><div class="heat-wrap" id="heatwrap">
       <div class="heat-months" style="grid-template-columns:repeat(${weeks},14px)">${months}</div>
       <div class="heat">${cells}</div></div>
       <div class="legend">Less <span class="c" style="background:var(--heat0)"></span>` +
-      [0.25, 0.5, 0.75, 1].map(r => `<span class="c" style="background:color-mix(in srgb, ${color} ${Math.round(25 + r * 75)}%, var(--heat0))"></span>`).join('') +
+      [0.25, 0.5, 0.75, 1].map(r => `<span class="c" style="background:color-mix(in srgb, var(--accent) ${Math.round(25 + r * 75)}%, var(--heat0))"></span>`).join('') +
       ` More</div></div>`;
 
-    // Per habit (30 days)
-    html += `<div class="section-title">Last 30 days by habit</div><div class="card">` + hs.map(h => {
-      const r = rateOver(h, 30), p = r === null ? 0 : Math.round(r * 100);
-      return `<div class="row"><div class="emoji" style="background:${h.color}22">${esc(h.emoji)}</div>
-        <div class="main"><div class="name">${esc(h.name)}</div><div class="meta"><span class="flame">🔥 ${streak(h)}</span><span>Best ${bestStreak(h)}</span></div></div>
-        <div class="mini-bar"><div style="width:${p}%;background:${h.color}"></div></div><div class="pct-text">${p}%</div></div>`;
+    // Habit breakdown
+    html += `<div class="section-title">Habit breakdown</div><div class="card pad" style="padding-top:6px;padding-bottom:6px">` + pool.map(h => {
+      const r = rateOver(h, days), p = r === null ? 0 : Math.round(r * 100);
+      return `<div class="brk"><div class="brk-top"><span>${esc(h.emoji)} ${esc(h.name)}</span><b>${p}% done</b></div>
+        <div class="mini-bar"><div style="width:${p}%;background:${h.color || 'var(--accent)'}"></div></div></div>`;
     }).join('') + '</div>';
 
     if (state.goals.length) {
-      const doneGoals = state.goals.filter(g => g.progress >= g.target).length;
-      html += `<div class="section-title">Goals</div><div class="card pad"><div class="muted">${doneGoals} of ${state.goals.length} goals complete</div>` +
-        state.goals.map(g => { const p = Math.min(100, Math.round(g.progress / g.target * 100)); return `<div style="display:flex;align-items:center;gap:10px;margin-top:12px"><span>${esc(g.emoji)}</span><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(g.name)}</span><div class="mini-bar"><div style="width:${p}%;background:${p >= 100 ? 'var(--green)' : g.color}"></div></div><div class="pct-text">${p}%</div></div>`; }).join('') + '</div>';
+      html += `<div class="section-title">Goals</div><div class="card pad" style="padding-top:6px;padding-bottom:6px">` +
+        state.goals.map(g => { const p = Math.min(100, Math.round(g.progress / g.target * 100)); return `<div class="brk"><div class="brk-top"><span>${esc(g.emoji)} ${esc(g.name)}</span><b>${p}%</b></div><div class="mini-bar"><div style="width:${p}%;background:${p >= 100 ? 'var(--accent)' : g.color}"></div></div></div>`; }).join('') + '</div>';
     }
     setTimeout(() => { const hw = $('#heatwrap'); if (hw) hw.scrollLeft = hw.scrollWidth; }, 0);
     return html;
@@ -334,7 +410,7 @@
     const oldSheet = $('#sheet'), s = oldSheet.cloneNode(false), b = $('#sheet-backdrop');
     oldSheet.replaceWith(s);
     s.innerHTML = '<div class="grabber"></div>' + html;
-    s.hidden = false; b.hidden = false;
+    s.hidden = false; b.hidden = false; s.scrollTop = 0;
     requestAnimationFrame(() => { s.classList.add('show'); b.classList.add('show'); });
     if (onMount) onMount(s);
   }
@@ -345,38 +421,60 @@
   }
   $('#sheet-backdrop').addEventListener('click', closeSheet);
 
-  function pickerHTML(list, sel, name) {
-    return `<div class="picker" data-pick="${name}">` + list.map(e => `<button type="button" class="${e === sel ? 'sel' : ''}" data-v="${esc(e)}">${e}</button>`).join('') + '</div>';
+  function iconColorHTML(emojis, v) {
+    return `<div class="icolors"><button type="button" class="icon-pick" data-toggle-emoji aria-label="Choose icon">${esc(v.emoji)}</button>` +
+      COLORS.slice(0, 5).map(c => `<button type="button" class="swatch ${c === v.color ? 'sel' : ''}" data-color="${c}" style="background:${c}" aria-label="Color"></button>`).join('') +
+      `</div><div class="emoji-grid">${emojis.map(e => `<button type="button" class="${e === v.emoji ? 'sel' : ''}" data-emoji="${esc(e)}">${e}</button>`).join('')}</div>`;
   }
-  function colorsHTML(sel) {
-    return `<div class="picker colors" data-pick="color">` + COLORS.map(c => `<button type="button" class="${c === sel ? 'sel' : ''}" data-v="${c}" style="background:${c}" aria-label="Color"></button>`).join('') + '</div>';
-  }
-  function wirePickers(s, vals) {
-    s.querySelectorAll('[data-pick]').forEach(p => p.addEventListener('click', e => {
-      const btn = e.target.closest('button'); if (!btn) return;
-      p.querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === btn));
-      vals[p.dataset.pick] = btn.dataset.v;
+  function wireIconColor(s, v) {
+    s.querySelector('[data-toggle-emoji]').addEventListener('click', () => s.querySelector('.emoji-grid').classList.toggle('open'));
+    s.querySelectorAll('[data-color]').forEach(b => b.addEventListener('click', () => {
+      v.color = b.dataset.color; s.querySelectorAll('[data-color]').forEach(x => x.classList.toggle('sel', x === b));
+    }));
+    s.querySelectorAll('[data-emoji]').forEach(b => b.addEventListener('click', () => {
+      v.emoji = b.dataset.emoji; s.querySelectorAll('[data-emoji]').forEach(x => x.classList.toggle('sel', x === b));
+      s.querySelector('[data-toggle-emoji]').textContent = v.emoji; s.querySelector('.emoji-grid').classList.remove('open');
     }));
   }
+  const freqText = days => days.length === 7 ? 'Every day' : (days.length === 5 && !days.includes(0) && !days.includes(6)) ? 'Weekdays' : (days.length === 2 && days.includes(0) && days.includes(6)) ? 'Weekends' : days.length + ' days a week';
 
   function habitSheet(h) {
     const isNew = !h;
-    const v = { emoji: h ? h.emoji : HABIT_EMOJI[state.habits.length % HABIT_EMOJI.length], color: h ? h.color : COLORS[(state.habits.length * 3 + 5) % COLORS.length], days: h && h.days && h.days.length ? h.days.slice() : [0, 1, 2, 3, 4, 5, 6] };
+    const v = {
+      emoji: h ? h.emoji : HABIT_EMOJI[state.habits.length % HABIT_EMOJI.length],
+      color: h ? h.color : COLORS[state.habits.length % 5],
+      days: h && h.days && h.days.length ? h.days.slice() : [0, 1, 2, 3, 4, 5, 6],
+      time: h ? (h.time || '') : (new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 17 ? 'afternoon' : 'evening')
+    };
     const emojis = HABIT_EMOJI.includes(v.emoji) ? HABIT_EMOJI : [v.emoji].concat(HABIT_EMOJI);
-    openSheet(`<div class="sheet-head"><button class="cancel" data-x="cancel">Cancel</button><h2>${isNew ? 'New Habit' : 'Edit Habit'}</h2><button class="save" data-x="save">${isNew ? 'Add' : 'Save'}</button></div>
-      <div class="field"><label><input class="left" id="f-name" placeholder="Habit name, e.g. Drink 8 glasses" maxlength="60" value="${h ? esc(h.name) : ''}"></label>
-      <label><span>Emoji</span><input id="f-emoji" placeholder="Type any emoji" maxlength="4" value=""></label></div>
-      <div class="field-label">Icon</div><div class="field">${pickerHTML(emojis, v.emoji, 'emoji')}</div>
-      <div class="field-label">Color</div><div class="field">${colorsHTML(v.color)}</div>
-      <div class="field-label">Repeat on</div><div class="field"><div class="days-pick">${DOW.map((d, i) => `<button type="button" data-d="${i}" class="${v.days.includes(i) ? 'sel' : ''}">${d}</button>`).join('')}</div></div>
-      ${isNew ? '' : `<div class="field"><button class="list-btn" data-x="archive">${h.archived ? 'Restore habit' : 'Archive habit (keeps history)'}</button><button class="list-btn red" data-x="delete">Delete habit and its history</button></div>`}
+    const order = [1, 2, 3, 4, 5, 6, 0]; // Monday first, like the design
+    const unit = h && h.unit ? h.unit : 'times';
+    openSheet(`<div class="sheet-head"><button class="x" data-x="cancel" aria-label="Close">×</button><h2>${isNew ? 'Create New Habit' : 'Edit Habit'}</h2><button class="save" data-x="save">Save</button></div>
+      <div class="f-label">Habit Name</div>
+      <input class="f-input" id="f-name" placeholder="e.g. Read 20 Pages" maxlength="60" value="${h ? esc(h.name) : ''}">
+      <div class="f-label">Icon &amp; Color</div>
+      ${iconColorHTML(emojis, v)}
+      <div class="f-label">Frequency <span class="hint" id="freq">${freqText(v.days)}</span></div>
+      <div class="days-pick">${order.map(i => `<button type="button" data-d="${i}" class="${v.days.includes(i) ? 'sel' : ''}">${DOW[i]}</button>`).join('')}</div>
+      <div class="f-label">Time of Day</div>
+      <div class="tod">${TIMES.map(tm => `<button type="button" data-t="${tm.id}" class="${tm.id === v.time ? 'sel' : ''}">${tm.icon} ${tm.label}</button>`).join('')}</div>
+      <div class="f-label">Goal Setting <span class="hint">optional</span></div>
+      <div class="inline"><input class="f-input" id="f-amount" type="number" inputmode="decimal" min="0" step="any" placeholder="20" value="${h && h.amount ? h.amount : ''}" style="max-width:110px">
+        <select class="f-input" id="f-unit">${(UNITS.includes(unit) ? UNITS : [unit].concat(UNITS)).map(u => `<option ${u === unit ? 'selected' : ''}>${esc(u)}</option>`).join('')}</select></div>
+      <div class="f-label">Motivational Note <span class="hint">optional</span></div>
+      <textarea class="f-input" id="f-note" maxlength="140" placeholder="Keep growing every day.">${h && h.note ? esc(h.note) : ''}</textarea>
+      <div class="form-actions"><button class="btn block" data-x="save">${isNew ? 'Create Habit' : 'Save Changes'}</button>
+      ${isNew ? '' : `<button class="link-btn" data-x="archive">${h.archived ? 'Restore habit' : 'Archive habit (keeps history)'}</button><button class="link-btn red" data-x="delete">Delete habit and its history</button>`}</div>
     `, s => {
-      wirePickers(s, v);
-      if (isNew) setTimeout(() => s.querySelector('#f-name').focus(), 300);
+      wireIconColor(s, v);
       s.querySelectorAll('.days-pick button').forEach(b => b.addEventListener('click', () => {
         const d = +b.dataset.d, i = v.days.indexOf(d);
         if (i >= 0) { if (v.days.length > 1) v.days.splice(i, 1); } else v.days.push(d);
         b.classList.toggle('sel', v.days.includes(d));
+        s.querySelector('#freq').textContent = freqText(v.days);
+      }));
+      s.querySelectorAll('.tod button').forEach(b => b.addEventListener('click', () => {
+        v.time = b.dataset.t; s.querySelectorAll('.tod button').forEach(x => x.classList.toggle('sel', x === b));
       }));
       s.addEventListener('click', e => {
         const x = e.target.closest('[data-x]'); if (!x) return;
@@ -384,13 +482,18 @@
         if (act === 'cancel') return closeSheet();
         if (act === 'save') {
           const name = s.querySelector('#f-name').value.trim();
-          if (!name) { toast('Give your habit a name'); return; }
-          const typed = s.querySelector('#f-emoji').value.trim();
-          const data = { name, emoji: typed || v.emoji, color: v.color, days: v.days.length === 7 ? [] : v.days.slice().sort() };
+          if (!name) { toast('Give your habit a name'); s.querySelector('#f-name').focus(); return; }
+          const amount = parseFloat(s.querySelector('#f-amount').value);
+          const data = {
+            name, emoji: v.emoji, color: v.color, time: v.time,
+            days: v.days.length === 7 ? [] : v.days.slice().sort(),
+            amount: amount > 0 ? amount : 0, unit: s.querySelector('#f-unit').value,
+            note: s.querySelector('#f-note').value.trim()
+          };
           if (isNew) state.habits.push(Object.assign({ id: uid(), created: todayKey() }, data));
           else Object.assign(h, data);
-          save(); closeSheet(); render();
-          if (isNew) toast('Habit added');
+          save(); closeSheet(); if (tab !== 'today') setTab('today'); else render();
+          if (isNew) toast('Habit created');
         }
         if (act === 'archive') { h.archived = !h.archived; save(); closeSheet(); render(); toast(h.archived ? 'Habit archived' : 'Habit restored'); }
         if (act === 'delete') {
@@ -405,23 +508,25 @@
 
   function goalSheet(g) {
     const isNew = !g;
-    const v = { emoji: g ? g.emoji : GOAL_EMOJI[0], color: g ? g.color : COLORS[(state.goals.length * 3 + 5) % COLORS.length] };
+    const v = { emoji: g ? g.emoji : GOAL_EMOJI[0], color: g ? g.color : COLORS[(state.goals.length + 2) % 5] };
     const emojis = GOAL_EMOJI.includes(v.emoji) ? GOAL_EMOJI : [v.emoji].concat(GOAL_EMOJI);
-    openSheet(`<div class="sheet-head"><button class="cancel" data-x="cancel">Cancel</button><h2>${isNew ? 'New Goal' : 'Edit Goal'}</h2><button class="save" data-x="save">${isNew ? 'Add' : 'Save'}</button></div>
-      <div class="field"><label><input class="left" id="g-name" placeholder="Goal, e.g. Read 20 books" maxlength="60" value="${g ? esc(g.name) : ''}"></label></div>
-      <div class="field">
-        <label><span>Target</span><input id="g-target" type="number" inputmode="decimal" placeholder="20" min="0" step="any" value="${g ? g.target : ''}"></label>
-        <label><span>Unit</span><input id="g-unit" placeholder="books, km, $" maxlength="12" value="${g ? esc(g.unit || '') : ''}"></label>
-        <label><span>Progress</span><input id="g-progress" type="number" inputmode="decimal" placeholder="0" min="0" step="any" value="${g ? g.progress : ''}"></label>
-        <label><span>Quick add</span><input id="g-step" type="number" inputmode="decimal" placeholder="1" min="0" step="any" value="${g ? (g.step || 1) : ''}"></label>
-        <label><span>Deadline</span><input id="g-deadline" type="date" value="${g && g.deadline ? g.deadline : ''}"></label>
-      </div>
-      <div class="field-label">Icon</div><div class="field">${pickerHTML(emojis, v.emoji, 'emoji')}</div>
-      <div class="field-label">Color</div><div class="field">${colorsHTML(v.color)}</div>
-      ${isNew ? '' : `<div class="field"><button class="list-btn red" data-x="delete">Delete goal</button></div>`}
+    openSheet(`<div class="sheet-head"><button class="x" data-x="cancel" aria-label="Close">×</button><h2>${isNew ? 'Create New Goal' : 'Edit Goal'}</h2><button class="save" data-x="save">Save</button></div>
+      <div class="f-label">Goal Name</div>
+      <input class="f-input" id="g-name" placeholder="e.g. Read 20 books" maxlength="60" value="${g ? esc(g.name) : ''}">
+      <div class="f-label">Icon &amp; Color</div>
+      ${iconColorHTML(emojis, v)}
+      <div class="f-label">Target</div>
+      <div class="inline"><input class="f-input" id="g-target" type="number" inputmode="decimal" placeholder="20" min="0" step="any" value="${g ? g.target : ''}" style="max-width:110px">
+        <input class="f-input" id="g-unit" placeholder="books, km, $" maxlength="12" value="${g ? esc(g.unit || '') : ''}"></div>
+      <div class="f-label">Progress so far <span class="hint">Quick add</span></div>
+      <div class="inline"><input class="f-input" id="g-progress" type="number" inputmode="decimal" placeholder="0" min="0" step="any" value="${g ? g.progress : ''}">
+        <input class="f-input" id="g-step" type="number" inputmode="decimal" placeholder="+1" min="0" step="any" value="${g ? (g.step || 1) : ''}"></div>
+      <div class="f-label">Deadline <span class="hint">optional</span></div>
+      <input class="f-input" id="g-deadline" type="date" value="${g && g.deadline ? g.deadline : ''}">
+      <div class="form-actions"><button class="btn block" data-x="save">${isNew ? 'Create Goal' : 'Save Changes'}</button>
+      ${isNew ? '' : `<button class="link-btn red" data-x="delete">Delete goal</button>`}</div>
     `, s => {
-      wirePickers(s, v);
-      if (isNew) setTimeout(() => s.querySelector('#g-name').focus(), 300);
+      wireIconColor(s, v);
       s.addEventListener('click', e => {
         const x = e.target.closest('[data-x]'); if (!x) return;
         const act = x.dataset.x;
@@ -431,17 +536,18 @@
           const target = parseFloat(s.querySelector('#g-target').value);
           if (!name) return toast('Give your goal a name');
           if (!(target > 0)) return toast('Set a target number above 0');
+          const step = parseFloat(s.querySelector('#g-step').value);
           const data = {
             name, target, emoji: v.emoji, color: v.color,
             unit: s.querySelector('#g-unit').value.trim(),
             progress: Math.max(0, parseFloat(s.querySelector('#g-progress').value) || 0),
-            step: parseFloat(s.querySelector('#g-step').value) > 0 ? parseFloat(s.querySelector('#g-step').value) : 1,
+            step: step > 0 ? step : 1,
             deadline: s.querySelector('#g-deadline').value || ''
           };
           if (isNew) state.goals.push(Object.assign({ id: uid(), created: todayKey(), history: [] }, data));
           else Object.assign(g, data);
           save(); closeSheet(); render();
-          if (isNew) toast('Goal added');
+          if (isNew) toast('Goal created');
         }
         if (act === 'delete') {
           if (!confirm('Delete the goal “' + g.name + '”? This cannot be undone.')) return;
@@ -452,9 +558,10 @@
   }
 
   function logSheet(g) {
-    openSheet(`<div class="sheet-head"><button class="cancel" data-x="cancel">Cancel</button><h2>${esc(g.emoji)} Log progress</h2><button class="save" data-x="save">Add</button></div>
-      <div class="field"><label><span>Amount</span><input id="l-amt" type="number" inputmode="decimal" step="any" placeholder="${fmtNum(g.step || 1)}"></label></div>
-      <p class="muted" style="margin:0 16px">Currently ${fmtNum(g.progress)} of ${fmtNum(g.target)} ${esc(g.unit || '')}. Use a negative number to subtract.</p>`,
+    openSheet(`<div class="sheet-head"><button class="x" data-x="cancel" aria-label="Close">×</button><h2>${esc(g.emoji)} Log progress</h2><button class="save" data-x="save">Add</button></div>
+      <div class="f-label">Amount ${g.unit ? `<span class="hint">${esc(g.unit)}</span>` : ''}</div>
+      <input class="f-input" id="l-amt" type="number" inputmode="decimal" step="any" placeholder="${fmtNum(g.step || 1)}">
+      <p class="muted">Currently ${fmtNum(g.progress)} of ${fmtNum(g.target)} ${esc(g.unit || '')}. Use a negative number to subtract.</p>`,
     s => {
       setTimeout(() => s.querySelector('#l-amt').focus(), 300);
       s.addEventListener('click', e => {
@@ -470,12 +577,12 @@
   function settingsSheet() {
     const nHabits = state.habits.length, nGoals = state.goals.length;
     const archived = state.habits.filter(h => h.archived);
-    openSheet(`<div class="sheet-head"><span style="min-width:60px"></span><h2>Settings</h2><button class="save" data-x="cancel">Done</button></div>
-      ${archived.length ? `<div class="field-label">Archived habits</div><div class="field">${archived.map(h => `<button class="list-btn" data-x="restore" data-id="${h.id}">${esc(h.emoji)} ${esc(h.name)} · Restore</button>`).join('')}</div>` : ''}
-      <div class="field-label">Backup</div>
-      <div class="field"><button class="list-btn" data-x="export">Export backup file</button><button class="list-btn" data-x="import">Import backup file</button></div>
-      <p class="muted" style="margin:-10px 16px 20px">Your ${nHabits} habit${nHabits === 1 ? '' : 's'} and ${nGoals} goal${nGoals === 1 ? '' : 's'} are saved only on this phone. Export a backup now and then so you never lose them.</p>
-      <div class="field"><button class="list-btn red" data-x="reset">Erase all data</button></div>
+    openSheet(`<div class="sheet-head"><span class="spacer"></span><h2>Settings</h2><button class="save" data-x="cancel">Done</button></div>
+      ${archived.length ? `<div class="f-label">Archived habits</div><div class="list">${archived.map(h => `<button class="list-btn" data-x="restore" data-id="${h.id}">${esc(h.emoji)} ${esc(h.name)} · Restore</button>`).join('')}</div>` : ''}
+      <div class="f-label">Backup</div>
+      <div class="list"><button class="list-btn" data-x="export">Export backup file</button><button class="list-btn" data-x="import">Import backup file</button></div>
+      <p class="muted" style="margin:0 2px 16px">Your ${nHabits} habit${nHabits === 1 ? '' : 's'} and ${nGoals} goal${nGoals === 1 ? '' : 's'} are saved only on this phone. Export a backup now and then so you never lose them.</p>
+      <div class="list"><button class="list-btn red" data-x="reset">Erase all data</button></div>
       <input type="file" id="imp" accept="application/json,.json" hidden>`,
     s => {
       s.querySelector('#imp').addEventListener('change', e => {
@@ -526,8 +633,10 @@
       render();
       if (on) {
         const btn = document.querySelector(`[data-act="toggle"][data-id="${id}"]`); if (btn) btn.classList.add('pop');
-        const left = activeHabits().filter(x => scheduledOn(x, parseKey(selDay)) && !isDone(x, selDay) && (createdBy(x, parseKey(selDay)))).length;
+        const sel = parseKey(selDay);
+        const left = activeHabits().filter(x => scheduledOn(x, sel) && !isDone(x, selDay) && createdBy(x, sel)).length;
         if (left === 0) toast('🎉 Everything done!');
+        else if (h.note) toast(h.note);
       }
     }
     else if (act === 'day') { selDay = el.dataset.k; render(); }
@@ -538,7 +647,8 @@
     else if (act === 'goal-step') { const g = state.goals.find(x => x.id === id); changeGoal(g, (+el.dataset.n) * (g.step || 1)); haptic(); render(); }
     else if (act === 'goal-log') logSheet(state.goals.find(x => x.id === id));
     else if (act === 'filter') { progressFilter = id; render(); }
-    else if (act === 'settings') settingsSheet();
+    else if (act === 'range') { range = el.dataset.r; render(); }
+    else if (act === 'goto-progress') setTab('progress');
     else if (act === 'hide-tip') { state.prefs.hideInstallTip = true; save(); render(); }
   });
 
